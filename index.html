@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="読書中毒">
+<meta name="theme-color" content="#1a1208">
+<title>読書中毒計画</title>
+<link rel="manifest" id="pwa-manifest">
+<style>
+:root {
+  --bg: #1a1208;
+  --bg2: #261a0e;
+  --bg3: #332211;
+  --card: #3d2b14;
+  --border: #5c3d1e;
+  --accent: #c8860a;
+  --accent2: #e8a020;
+  --text: #f0dfc0;
+  --text2: #c8aa80;
+  --text3: #906040;
+  --success: #6a9e40;
+  --silver: #a8a090;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Georgia', serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+/* ナビゲーション（下部タブバー） */
+nav {
+  background: var(--bg2);
+  border-top: 1px solid var(--border);
+  display: flex;
+  position: fixed;
+  bottom: 0;
+  left: 0; right: 0;
+  z-index: 100;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+nav button {
+  background: none;
+  border: none;
+  color: var(--text3);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.65rem;
+  padding: 0.6rem 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  transition: color 0.2s;
+  -webkit-tap-highlight-color: transparent;
+  min-height: 56px;
+}
+nav button .nav-icon { font-size: 1.4rem; line-height: 1; }
+nav button.active { color: var(--accent2); }
+nav button:hover { color: var(--text); }
+/* メインコンテンツ */
+main {
+  flex: 1;
+  padding: 1rem 1rem calc(80px + env(safe-area-inset-bottom));
+  max-width: 720px;
+  margin: 0 auto;
+  width: 100%;
+}
+/* ページタイトル（上部ヘッダー） */
+.page-header {
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  padding: 0.8rem 0 0.5rem;
+  margin-bottom: 0.5rem;
+  z-index: 50;
+  padding-top: calc(0.8rem + env(safe-area-inset-top));
+}
+.screen { display: none; }
+.screen.active { display: block; }
+/* カード */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.2rem;
+  margin-bottom: 1rem;
+}
+h1 { font-size: 1.5rem; color: var(--accent2); margin-bottom: 1rem; }
+h2 { font-size: 1.1rem; color: var(--accent); margin-bottom: 0.8rem; }
+h3 { font-size: 0.95rem; color: var(--text2); margin-bottom: 0.5rem; }
+/* ボタン */
+.btn {
+  background: var(--accent);
+  border: none;
+  border-radius: 6px;
+  color: var(--bg);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: bold;
+  padding: 0.7rem 1.4rem;
+  transition: background 0.2s, transform 0.1s;
+}
+.btn:hover { background: var(--accent2); }
+.btn:active { transform: scale(0.97); }
+.btn-sm { font-size: 0.8rem; padding: 0.4rem 0.8rem; }
+.btn-outline {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text2);
+}
+.btn-outline:hover { border-color: var(--accent); color: var(--accent); background: none; }
+.btn-danger { background: #8b3030; color: var(--text); }
+.btn-danger:hover { background: #a03030; }
+/* フォーム */
+input, select, textarea {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.9rem;
+  padding: 0.5rem 0.7rem;
+  width: 100%;
+  margin-bottom: 0.7rem;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+label { display: block; color: var(--text2); font-size: 0.85rem; margin-bottom: 0.3rem; }
+/* XPバー */
+.xp-bar-wrap { background: var(--bg2); border-radius: 20px; height: 12px; overflow: hidden; margin: 0.4rem 0; }
+.xp-bar { background: linear-gradient(90deg, var(--accent), var(--accent2)); height: 100%; border-radius: 20px; transition: width 0.5s; }
+/* バッジ */
+.badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.7rem; }
+.badge-item {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.8rem;
+  text-align: center;
+  font-size: 0.8rem;
+}
+.badge-item.earned { border-color: var(--accent); background: var(--bg3); }
+.badge-item .icon { font-size: 1.8rem; display: block; margin-bottom: 0.3rem; }
+.badge-item .badge-name { color: var(--text2); font-size: 0.75rem; }
+.badge-item.earned .badge-name { color: var(--accent2); }
+/* 本リスト */
+.book-list { list-style: none; }
+.book-item {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.8rem 1rem;
+  margin-bottom: 0.6rem;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+.book-item .book-info { flex: 1; }
+.book-item .book-title { font-size: 0.95rem; }
+.book-item .book-meta { font-size: 0.75rem; color: var(--text3); }
+.status-tag {
+  font-size: 0.7rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+.status-reading { background: #3a5a20; color: #a0d060; }
+.status-tsundoku { background: #3a3a20; color: #c0a040; }
+.status-done { background: #1a3a4a; color: #60a0c0; }
+/* タイマー */
+#timer-display {
+  font-size: 3.5rem;
+  text-align: center;
+  color: var(--accent2);
+  letter-spacing: 0.1em;
+  margin: 1rem 0;
+  font-variant-numeric: tabular-nums;
+}
+/* ストリーク */
+.streak-display { display: flex; align-items: center; gap: 0.5rem; font-size: 1.1rem; }
+.streak-cups { display: flex; flex-wrap: wrap; gap: 0.2rem; margin-top: 0.4rem; }
+.streak-cup { font-size: 1.3rem; }
+/* 問い */
+.question-card {
+  background: var(--bg3);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 6px 6px 0;
+  padding: 0.8rem 1rem;
+  margin-bottom: 0.6rem;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+/* アニメーション */
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes xpGain { 0% { transform: scale(1); } 50% { transform: scale(1.3); color: #fff; } 100% { transform: scale(1); } }
+.animate-in { animation: fadeIn 0.3s ease; }
+.xp-animate { animation: xpGain 0.5s ease; }
+/* レスポンシブ */
+@media (max-width: 480px) {
+  main { padding: 1rem; }
+  #timer-display { font-size: 2.5rem; }
+}
+/* スライダー */
+input[type="range"] {
+  -webkit-appearance: none;
+  height: 6px;
+  background: var(--bg3);
+  border-radius: 3px;
+  border: none;
+  padding: 0;
+  margin-bottom: 0.3rem;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px; height: 18px;
+  background: var(--accent);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+@media (max-width: 400px) { .grid2 { grid-template-columns: 1fr; } }
+.text-center { text-align: center; }
+.text-sm { font-size: 0.8rem; color: var(--text3); }
+.mt1 { margin-top: 0.5rem; }
+.mt2 { margin-top: 1rem; }
+.mb0 { margin-bottom: 0; }
+.flex { display: flex; align-items: center; gap: 0.5rem; }
+.flex-between { display: flex; justify-content: space-between; align-items: center; }
+select option { background: var(--bg2); }
+/* Goal Gradient */
+@keyframes goalGlow { 0%,100%{box-shadow:0 0 4px var(--accent2)} 50%{box-shadow:0 0 12px #ffe060} }
+.xp-bar.goal-near { background: linear-gradient(90deg, #c8860a, #ffe060); }
+.xp-bar.goal-done { background: linear-gradient(90deg, #4a9e30, #80d050); }
+.xp-bar.goal-near, .xp-bar.goal-done { animation: goalGlow 1.5s ease-in-out infinite; }
+/* ページ進捗バー（本棚） */
+.book-progress-wrap { background: var(--bg); border-radius: 10px; height: 4px; margin-top:0.3rem; overflow:hidden; }
+.book-progress-bar { background: var(--accent); height:100%; border-radius:10px; transition:width 0.3s; }
+/* 1ページバナー */
+#tiny-banner {
+  position: fixed; bottom: calc(60px + env(safe-area-inset-bottom)); left:0; right:0;
+  background: var(--card); border-top: 1px solid var(--accent);
+  padding: 0.8rem 1rem; z-index:200;
+  align-items:center; justify-content:space-between; gap:0.5rem;
+}
+/* 目標チップ */
+.goal-chips { display:flex; flex-wrap:wrap; gap:0.4rem; margin-top:0.5rem; }
+.goal-chip { background:var(--bg3); border:1px solid var(--border); border-radius:20px; color:var(--text2); cursor:pointer; font-size:0.78rem; padding:0.25rem 0.7rem; }
+.goal-chip.active { background:var(--accent); color:var(--bg); border-color:var(--accent); }
+</style>
+</head>
+<body>
+
+<div id="tiny-banner" style="display:none;">
+  <span style="font-size:0.9rem;">📄 1分経過しました。もう少し読みますか？</span>
+  <div class="flex" style="gap:0.5rem;">
+    <button class="btn btn-sm" onclick="continueTiny()">続ける</button>
+    <button class="btn btn-sm btn-outline" onclick="endSession()">終了する</button>
+  </div>
+</div>
+<nav id="nav">
+  <button class="active" onclick="showScreen('home')"><span class="nav-icon">☕</span>ホーム</button>
+  <button onclick="showScreen('bookshelf')"><span class="nav-icon">📚</span>本棚</button>
+  <button onclick="showScreen('session')"><span class="nav-icon">⏱</span>セッション</button>
+  <button onclick="showScreen('quiz')"><span class="nav-icon">💡</span>問い</button>
+  <button onclick="showScreen('achievements')"><span class="nav-icon">🏅</span>実績</button>
+</nav>
+
+<main>
+
+<!-- ① ホーム画面 -->
+<div id="screen-home" class="screen active">
+  <div class="card animate-in">
+    <div class="flex-between">
+      <div>
+        <h2 id="home-level-name">見習い読書家</h2>
+        <div class="text-sm" id="home-xp-text">0 / 100 XP</div>
+      </div>
+      <div style="text-align:right">
+        <div class="streak-display">☕ <span id="home-streak">0</span> 日連続</div>
+      </div>
+    </div>
+    <div class="xp-bar-wrap mt1">
+      <div class="xp-bar" id="home-xp-bar" style="width:0%"></div>
+    </div>
+    <div class="flex-between mt1">
+      <div class="streak-cups" id="home-streak-cups"></div>
+      <div class="text-sm" id="home-recovery" style="color:var(--silver);"></div>
+    </div>
+  </div>
+
+  <div class="card animate-in">
+    <div class="flex-between">
+      <h3>☀️ 今日の読書</h3>
+      <span class="text-sm" id="today-goal-label">目標 <span id="today-goal-min">60</span>分</span>
+    </div>
+    <div class="xp-bar-wrap mt1" style="height:16px;">
+      <div class="xp-bar" id="today-progress-bar" style="width:10%;"></div>
+    </div>
+    <div class="flex-between mt1">
+      <span class="text-sm" id="today-progress-text">今日はまだ読書していません</span>
+      <span class="text-sm" id="today-sessions-text"></span>
+    </div>
+    <div class="goal-chips" id="goal-chips">
+      <span class="text-sm" style="align-self:center;">目標変更:</span>
+      <button class="goal-chip" onclick="setDailyGoal(15)">15分</button>
+      <button class="goal-chip" onclick="setDailyGoal(30)">30分</button>
+      <button class="goal-chip active" onclick="setDailyGoal(60)">60分</button>
+      <button class="goal-chip" onclick="setDailyGoal(90)">90分</button>
+    </div>
+  </div>
+
+  <div class="card animate-in" id="home-today-book">
+    <h3>今日の一冊</h3>
+    <div id="home-book-display">
+      <p class="text-sm">本棚に本を追加してセッションを始めましょう</p>
+    </div>
+  </div>
+
+  <div class="text-center mt2">
+    <button class="btn" style="font-size:1.1rem; padding:1rem 2.5rem; display:block; width:100%; margin-bottom:0.6rem;" onclick="showScreen('session')">
+      ☕ 今日のセッションを始める
+    </button>
+    <button class="btn btn-outline" style="width:100%; padding:0.8rem;" onclick="startTinySession()">
+      📄 今日は1ページだけ読む
+    </button>
+  </div>
+
+  <div class="card mt2 animate-in">
+    <h3>📊 読書統計</h3>
+    <div class="grid2 mt1">
+      <div>
+        <div class="text-sm">総セッション数</div>
+        <div style="font-size:1.4rem; color:var(--accent2)" id="stat-sessions">0</div>
+      </div>
+      <div>
+        <div class="text-sm">総読書時間</div>
+        <div style="font-size:1.4rem; color:var(--accent2)" id="stat-time">0分</div>
+      </div>
+      <div>
+        <div class="text-sm">読了冊数</div>
+        <div style="font-size:1.4rem; color:var(--accent2)" id="stat-done">0</div>
+      </div>
+      <div>
+        <div class="text-sm">積読冊数</div>
+        <div style="font-size:1.4rem; color:var(--accent2)" id="stat-tsundoku">0</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ② 本棚管理 -->
+<div id="screen-bookshelf" class="screen">
+  <h1>📚 本棚</h1>
+  <div class="card">
+    <h2>本を追加する</h2>
+    <label>タイトル</label>
+    <input type="text" id="book-title" placeholder="例：ガリレオの生涯">
+    <label>著者</label>
+    <input type="text" id="book-author" placeholder="例：ドレイク">
+    <label>ジャンル</label>
+    <select id="book-genre">
+      <option value="科学史">科学史</option>
+      <option value="思想史">思想史</option>
+      <option value="哲学">哲学</option>
+      <option value="歴史">歴史</option>
+      <option value="小説">小説</option>
+      <option value="その他">その他</option>
+    </select>
+    <label>ステータス</label>
+    <select id="book-status">
+      <option value="tsundoku">積読</option>
+      <option value="reading">読書中</option>
+      <option value="done">読了</option>
+    </select>
+    <label>総ページ数（任意）</label>
+    <input type="number" id="book-pages" placeholder="例：380" min="0">
+    <label>ISBN（任意）</label>
+    <input type="text" id="book-isbn" placeholder="例：9784000000000">
+    <button class="btn" onclick="addBook()">追加する</button>
+  </div>
+
+  <div id="filter-bar" class="flex mb0" style="margin-bottom:0.8rem; flex-wrap:wrap; gap:0.4rem;">
+    <button class="btn btn-sm btn-outline" onclick="filterBooks('all')">すべて</button>
+    <button class="btn btn-sm btn-outline" onclick="filterBooks('reading')">読書中</button>
+    <button class="btn btn-sm btn-outline" onclick="filterBooks('tsundoku')">積読</button>
+    <button class="btn btn-sm btn-outline" onclick="filterBooks('done')">読了</button>
+  </div>
+
+  <ul class="book-list" id="book-list"></ul>
+</div>
+
+<!-- ③ 読書セッション -->
+<div id="screen-session" class="screen">
+  <h1>⏱ セッション</h1>
+
+  <div id="session-setup">
+    <div class="card">
+      <h2>今日の一杯を選ぶ</h2>
+      <div class="flex" style="flex-wrap:wrap; gap:0.5rem;" id="drink-selector">
+        <button class="btn btn-outline" onclick="selectDrink('☕','コーヒー',this)">☕ コーヒー</button>
+        <button class="btn btn-outline" onclick="selectDrink('🍵','紅茶',this)">🍵 紅茶</button>
+        <button class="btn btn-outline" onclick="selectDrink('🍃','抹茶',this)">🍃 抹茶</button>
+        <button class="btn btn-outline" onclick="selectDrink('💧','水',this)">💧 水</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>読む本を選ぶ</h2>
+      <select id="session-book-select">
+        <option value="">-- 本を選んでください --</option>
+      </select>
+    </div>
+    <div class="card">
+      <h2>目標時間: <span id="target-minutes-display">30</span>分</h2>
+      <input type="range" id="target-minutes" min="5" max="120" step="5" value="30"
+             oninput="document.getElementById('target-minutes-display').textContent=this.value">
+      <div class="flex-between text-sm">
+        <span>5分</span><span>120分</span>
+      </div>
+    </div>
+    <div class="card" id="session-briefing" style="display:none;">
+      <h2>💡 今日の読書のヒント</h2>
+      <p id="briefing-text" style="font-size:0.9rem; line-height:1.6;"></p>
+    </div>
+    <div class="card">
+      <h2>今日の予感（任意）</h2>
+      <textarea id="session-pre-note" maxlength="100" rows="2"
+        placeholder="例：ケプラーの方法論を確認したい（書かなくてもOK）" style="resize:none;"></textarea>
+      <p class="text-sm">書くと収穫カードに対応した振り返りが生まれます</p>
+    </div>
+    <div class="text-center mt2">
+      <button class="btn" style="font-size:1.1rem; padding:1rem 2.5rem;" onclick="startSession()">
+        🔔 セッション開始
+      </button>
+    </div>
+  </div>
+
+  <div id="session-running" style="display:none;">
+    <div class="card text-center">
+      <div id="session-drink-display" style="font-size:2rem; margin-bottom:0.3rem;">☕</div>
+      <div class="text-sm" id="session-book-name" style="margin-bottom:0.5rem;"></div>
+      <div id="timer-display">00:00</div>
+      <div class="text-sm" id="timer-target"></div>
+    </div>
+    <div class="card">
+      <p style="font-size:0.85rem; line-height:1.7; color:var(--text2);" id="session-quote"></p>
+    </div>
+    <div class="text-center mt2">
+      <button class="btn btn-danger" onclick="endSession()">セッションを終了する</button>
+    </div>
+  </div>
+
+  <div id="session-result" style="display:none;">
+    <div class="card animate-in text-center">
+      <div style="font-size:2.5rem; margin-bottom:0.5rem;">📖✨</div>
+      <h2>読書セッション完了！</h2>
+      <div class="mt1" id="result-time"></div>
+    </div>
+    <div class="card animate-in">
+      <h2>🌟 今日の収穫カード</h2>
+      <div id="result-card" style="font-size:0.9rem; line-height:1.8;"></div>
+    </div>
+    <div class="card animate-in">
+      <h2>⚡ XP 獲得</h2>
+      <div class="text-center" style="font-size:2rem; color:var(--accent2);" id="result-xp"></div>
+    </div>
+    <div id="result-badges" class="card animate-in" style="display:none;">
+      <h2>🏅 バッジ獲得！</h2>
+      <div id="result-badges-content" class="badge-grid"></div>
+    </div>
+    <div class="card animate-in">
+      <h2>💭 次回への問い</h2>
+      <div class="question-card" id="result-question"></div>
+    </div>
+    <div class="card animate-in">
+      <h2>✏️ 今日の一言メモ（任意）</h2>
+      <textarea id="result-memo" maxlength="100" rows="2"
+        placeholder="今日の読書で一番残ったこと（書かなくてもOK）" style="resize:none;"></textarea>
+      <button class="btn btn-outline btn-sm" onclick="saveMemo()">記録する</button>
+      <span id="memo-saved" class="text-sm" style="display:none; margin-left:0.5rem; color:var(--success);">✓ 保存しました</span>
+    </div>
+    <div class="text-center mt2">
+      <button class="btn" onclick="resetSession()">ホームへ戻る</button>
+    </div>
+  </div>
+</div>
+
+<!-- ④ 問い・クイズ画面 -->
+<div id="screen-quiz" class="screen">
+  <h1>💡 読書の問い</h1>
+  <div class="card">
+    <h2>本を選んで問いを取得する</h2>
+    <label>本を選ぶ（または手入力）</label>
+    <select id="quiz-book-select" onchange="fillQuizTitle()">
+      <option value="">-- 本棚から選ぶ --</option>
+    </select>
+    <label>タイトル</label>
+    <input type="text" id="quiz-title" placeholder="本のタイトルを入力">
+    <label>ジャンル</label>
+    <select id="quiz-genre">
+      <option value="科学史">科学史</option>
+      <option value="思想史">思想史</option>
+      <option value="哲学">哲学</option>
+      <option value="歴史">歴史</option>
+      <option value="小説">小説</option>
+      <option value="その他">その他</option>
+    </select>
+    <label>難易度</label>
+    <select id="quiz-level">
+      <option value="beginner">初級（概要把握）</option>
+      <option value="intermediate">中級（深読み）</option>
+      <option value="advanced">上級（批判的考察）</option>
+    </select>
+    <div class="flex" style="gap:0.5rem; flex-wrap:wrap;">
+      <button class="btn" onclick="generateQuestions()">問いを生成する</button>
+      <button class="btn btn-outline btn-sm" onclick="shuffleQuestions()" id="shuffle-btn" style="display:none;">🔀 別の問いを生成</button>
+    </div>
+  </div>
+
+  <div id="quiz-output" style="display:none;">
+    <div class="card">
+      <h2 id="quiz-output-title"></h2>
+      <div id="quiz-questions-list"></div>
+    </div>
+    <div class="card" id="quiz-answer-section" style="display:none;">
+      <h2>振り返り</h2>
+      <p class="text-sm" style="margin-bottom:0.8rem;">問いについて考えましたか？</p>
+      <div class="flex" style="flex-wrap:wrap; gap:0.5rem;">
+        <button class="btn" onclick="answerQuiz('great')">💡 よく理解できた (+30 XP)</button>
+        <button class="btn btn-outline" onclick="answerQuiz('ok')">🤔 まあまあ (+15 XP)</button>
+        <button class="btn btn-outline" onclick="answerQuiz('hard')">😓 難しかった (+5 XP)</button>
+      </div>
+    </div>
+    <div id="quiz-xp-result" style="display:none;" class="card text-center">
+      <div style="font-size:1.5rem; color:var(--accent2);" id="quiz-xp-display"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ⑤ 実績・バッジ画面 -->
+<div id="screen-achievements" class="screen">
+  <h1>🏅 実績</h1>
+  <div class="card">
+    <h2>📈 レベル進捗</h2>
+    <div class="flex-between">
+      <span id="ach-level-name" style="color:var(--accent2); font-size:1.1rem;"></span>
+      <span class="text-sm" id="ach-xp-text"></span>
+    </div>
+    <div class="xp-bar-wrap mt1">
+      <div class="xp-bar" id="ach-xp-bar"></div>
+    </div>
+    <div class="text-sm mt1">次のレベルまで: <span id="ach-next-level"></span></div>
+  </div>
+
+  <div class="card">
+    <h2>🏆 バッジ</h2>
+    <div class="badge-grid" id="badge-grid"></div>
+  </div>
+
+  <div class="card">
+    <h2>📊 ジャンル分布</h2>
+    <div id="genre-distribution"></div>
+  </div>
+</div>
+
+</main>
+
+<script>
+// ==================== データ管理 ====================
+const DB = {
+  load() {
+    return JSON.parse(localStorage.getItem('dokusho_data') || 'null') || {
+      books: [],
+      sessions: [],
+      xp: 0,
+      streak: 0,
+      lastSessionDate: null,
+      earnedBadges: [],
+      totalMinutes: 0,
+      quizCount: 0,
+      lastUsedBookId: null,
+      lastUsedDrink: '☕',
+      dailyGoalMinutes: 60,
+      recoveryTokens: 0,
+      streakHistory: {},
+      tinyCount: 0,
+    };
+  },
+  save(data) { localStorage.setItem('dokusho_data', JSON.stringify(data)); }
+};
+
+// 既存データに新フィールドを安全にマージ
+const _defaults = { lastUsedBookId: null, lastUsedDrink: '☕', dailyGoalMinutes: 60, recoveryTokens: 0, streakHistory: {}, tinyCount: 0 };
+let data = Object.assign({}, _defaults, DB.load());
+let timerInterval = null;
+let sessionStart = null;
+let currentDrink = '☕';
+let currentDrinkName = 'コーヒー';
+let currentBookFilter = 'all';
+
+// ==================== レベル定義 ====================
+const LEVELS = [
+  { name: '見習い読書家', xp: 0 },
+  { name: '探求者', xp: 100 },
+  { name: '思想の旅人', xp: 300 },
+  { name: '書架の賢者', xp: 700 },
+  { name: '読書中毒者', xp: 1500 },
+  { name: '書物の守護者', xp: 2500 },
+  { name: '知識の聖域の主', xp: 4500 },
+  { name: '永遠の探求者', xp: 8000 },
+];
+
+function getLevel(xp) {
+  let lvl = LEVELS[0];
+  for (const l of LEVELS) { if (xp >= l.xp) lvl = l; }
+  return lvl;
+}
+function getNextLevel(xp) {
+  for (const l of LEVELS) { if (xp < l.xp) return l; }
+  return null;
+}
+function getLevelProgress(xp) {
+  const cur = getLevel(xp);
+  const next = getNextLevel(xp);
+  if (!next) return 100;
+  return Math.round(((xp - cur.xp) / (next.xp - cur.xp)) * 100);
+}
+
+// ==================== バッジ定義 ====================
+const BADGES = [
+  { id: 'first_session', icon: '🌱', name: '初読者', desc: '初めてのセッション完了' },
+  { id: 'session_5', icon: '📖', name: '本の虫', desc: 'セッション5回達成', progressFn: d => ({ current: d.sessions.length, max: 5 }) },
+  { id: 'session_20', icon: '🔥', name: '熱狂的読者', desc: 'セッション20回達成', progressFn: d => ({ current: d.sessions.length, max: 20 }) },
+  { id: 'streak_3', icon: '☕', name: '喫茶店の常連', desc: '3日連続セッション', progressFn: d => ({ current: d.streak, max: 3 }) },
+  { id: 'streak_7', icon: '🏆', name: '週間チャレンジャー', desc: '7日連続セッション', progressFn: d => ({ current: d.streak, max: 7 }) },
+  { id: 'genre_science', icon: '🔭', name: '科学革命の目撃者', desc: '科学史ジャンルで3セッション', progressFn: d => ({ current: d.sessions.filter(s=>s.genre==='科学史').length, max: 3 }) },
+  { id: 'genre_thought', icon: '🧠', name: '思想の探求者', desc: '思想史ジャンルで3セッション', progressFn: d => ({ current: d.sessions.filter(s=>s.genre==='思想史').length, max: 3 }) },
+  { id: 'time_300', icon: '⏰', name: '時間の錬金術師', desc: '総読書時間300分達成', progressFn: d => ({ current: d.totalMinutes, max: 300 }) },
+  { id: 'books_3', icon: '📚', name: '本棚の主', desc: '本を3冊登録', progressFn: d => ({ current: d.books.length, max: 3 }) },
+  { id: 'books_done_1', icon: '✅', name: '完読者', desc: '本を1冊読了' },
+  { id: 'quiz_5', icon: '💡', name: 'ネタの錬金術師', desc: '問いに5回回答', progressFn: d => ({ current: d.quizCount||0, max: 5 }) },
+  { id: 'level_tankyusha', icon: '⭐', name: '探求者覚醒', desc: 'レベル「探求者」に到達' },
+  { id: 'tiny_5', icon: '📄', name: '1ページの習慣', desc: '1ページモードを5回使用', progressFn: d => ({ current: d.tinyCount||0, max: 5 }) },
+  { id: 'recovery_used', icon: '🛡️', name: '不死鳥の読書家', desc: 'リカバリー権を初めて使用' },
+];
+
+function checkBadges() {
+  const newBadges = [];
+  const s = data.sessions.length;
+  const b = data.books.length;
+  const check = (id, cond) => {
+    if (cond && !data.earnedBadges.includes(id)) {
+      data.earnedBadges.push(id);
+      newBadges.push(id);
+    }
+  };
+  check('first_session', s >= 1);
+  check('session_5', s >= 5);
+  check('session_20', s >= 20);
+  check('streak_3', data.streak >= 3);
+  check('streak_7', data.streak >= 7);
+  check('time_300', data.totalMinutes >= 300);
+  check('books_3', b >= 3);
+  check('books_done_1', data.books.some(bk => bk.status === 'done'));
+  const sciSessions = data.sessions.filter(ss => ss.genre === '科学史').length;
+  check('genre_science', sciSessions >= 3);
+  const thSessions = data.sessions.filter(ss => ss.genre === '思想史').length;
+  check('genre_thought', thSessions >= 3);
+  check('quiz_5', data.quizCount >= 5);
+  check('level_tankyusha', data.xp >= 100);
+  check('tiny_5', (data.tinyCount||0) >= 5);
+  check('recovery_used', (data.recoveryUsed||false));
+  return newBadges;
+}
+
+// ==================== ナビゲーション ====================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  const idx = ['home','bookshelf','session','quiz','achievements'].indexOf(id);
+  document.querySelectorAll('nav button')[idx].classList.add('active');
+  if (id === 'home') updateHome();
+  if (id === 'bookshelf') renderBookList();
+  if (id === 'session') initSessionSetup();
+  if (id === 'quiz') initQuizScreen();
+  if (id === 'achievements') updateAchievements();
+}
+
+// ==================== ホーム ====================
+function updateHome() {
+  // リカバリーチェック（2日以上空いた場合）
+  if (data.lastSessionDate) {
+    const today = new Date().toDateString();
+    const yesterday = new Date(Date.now() - 86400000).toDateString();
+    if (data.lastSessionDate !== today && data.lastSessionDate !== yesterday) {
+      if ((data.recoveryTokens||0) > 0) {
+        if (confirm(`昨日は読めませんでした。リカバリー権（残り${data.recoveryTokens}回）を使って連続記録を守りますか？`)) {
+          data.recoveryTokens -= 1;
+          data.recoveryUsed = true;
+          const todayKey = new Date().toISOString().split('T')[0];
+          data.streakHistory[todayKey] = 'recovery';
+        } else {
+          // キャンセル時も今日の日付を記録し、再度ダイアログが出ないようにする
+        }
+        data.lastSessionDate = today;
+        checkBadges();
+        DB.save(data);
+      } else {
+        // リカバリー権なし：ダイアログ再表示防止のため今日の日付を記録
+        data.lastSessionDate = today;
+        DB.save(data);
+      }
+    }
+  }
+
+  const lvl = getLevel(data.xp);
+  const next = getNextLevel(data.xp);
+  const prog = getLevelProgress(data.xp);
+  document.getElementById('home-level-name').textContent = lvl.name;
+  document.getElementById('home-xp-text').textContent = data.xp + (next ? ' / ' + next.xp : '') + ' XP';
+  document.getElementById('home-xp-bar').style.width = prog + '%';
+  document.getElementById('home-streak').textContent = data.streak;
+
+  // リカバリー権表示
+  const recEl = document.getElementById('home-recovery');
+  recEl.textContent = (data.recoveryTokens||0) > 0 ? `🛡️ ×${data.recoveryTokens}` : '';
+
+  // カレンダーバー（直近14日）
+  const cups = document.getElementById('home-streak-cups');
+  cups.innerHTML = '';
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 86400000);
+    const key = d.toISOString().split('T')[0];
+    const state = data.streakHistory?.[key];
+    const span = document.createElement('span');
+    span.className = 'streak-cup';
+    span.title = key;
+    span.textContent = state === 'read' ? '☕' : state === 'recovery' ? '🛡️' : '◻️';
+    cups.appendChild(span);
+  }
+
+  // 今日の積みウィジェット
+  const today2 = new Date().toDateString();
+  const todaySessions = data.sessions.filter(s => new Date(s.date).toDateString() === today2);
+  const todayMinutes = todaySessions.reduce((sum, s) => sum + s.minutes, 0);
+  const goal = data.dailyGoalMinutes || 60;
+  const rawProg = Math.round((todayMinutes / goal) * 100);
+  const dispProg = Math.max(10, Math.min(rawProg + 10, 100)); // エンダウメント効果
+  const bar = document.getElementById('today-progress-bar');
+  bar.style.width = dispProg + '%';
+  bar.className = 'xp-bar' + (rawProg >= 100 ? ' goal-done' : rawProg >= 70 ? ' goal-near' : '');
+  document.getElementById('today-goal-min').textContent = goal;
+  document.getElementById('today-sessions-text').textContent = todaySessions.length > 0 ? `${todaySessions.length}セッション` : '';
+  if (rawProg >= 100) {
+    document.getElementById('today-progress-text').textContent = `🎉 今日の目標達成！（${todayMinutes}分）`;
+  } else if (todayMinutes > 0) {
+    const remaining = goal - todayMinutes;
+    document.getElementById('today-progress-text').textContent = rawProg >= 70
+      ? `🔥 あと${remaining}分で目標達成！`
+      : `今日: ${todayMinutes}分 / 目標: ${goal}分`;
+  } else {
+    document.getElementById('today-progress-text').textContent = '今日はまだ読書していません';
+  }
+
+  // 目標チップのactive状態
+  document.querySelectorAll('.goal-chip').forEach(c => {
+    c.classList.toggle('active', c.textContent === goal + '分');
+  });
+
+  // 今日の本
+  const reading = data.books.filter(b => b.status === 'reading');
+  const bookDiv = document.getElementById('home-book-display');
+  if (reading.length > 0) {
+    const b = reading[0];
+    const pageInfo = (b.totalPages > 0 && b.currentPage >= 0)
+      ? `<span class="text-sm"> — ${b.currentPage}/${b.totalPages}ページ</span>` : '';
+    bookDiv.innerHTML = `<div style="font-size:1rem;">${b.title}${pageInfo}</div><div class="text-sm">${b.author} ／ ${b.genre}</div>`;
+  } else {
+    const tsundoku = data.books.filter(b => b.status === 'tsundoku');
+    if (tsundoku.length > 0) {
+      bookDiv.innerHTML = `<div class="text-sm" style="color:var(--text2);">積読: ${tsundoku[0].title}</div><div class="text-sm">本棚でステータスを「読書中」に変更しましょう</div>`;
+    } else {
+      bookDiv.innerHTML = `<p class="text-sm">本棚に本を追加してセッションを始めましょう</p>`;
+    }
+  }
+
+  // 統計
+  document.getElementById('stat-sessions').textContent = data.sessions.length;
+  document.getElementById('stat-time').textContent = data.totalMinutes + '分';
+  document.getElementById('stat-done').textContent = data.books.filter(b => b.status === 'done').length;
+  document.getElementById('stat-tsundoku').textContent = data.books.filter(b => b.status === 'tsundoku').length;
+}
+
+function setDailyGoal(min) {
+  data.dailyGoalMinutes = min;
+  DB.save(data);
+  updateHome();
+}
+
+// ==================== 本棚 ====================
+function addBook() {
+  const title = document.getElementById('book-title').value.trim();
+  if (!title) { alert('タイトルを入力してください'); return; }
+  const book = {
+    id: Date.now(),
+    title,
+    author: document.getElementById('book-author').value.trim(),
+    genre: document.getElementById('book-genre').value,
+    status: document.getElementById('book-status').value,
+    isbn: document.getElementById('book-isbn').value.trim(),
+    totalPages: parseInt(document.getElementById('book-pages').value) || 0,
+    currentPage: 0,
+    addedAt: new Date().toISOString(),
+  };
+  data.books.unshift(book);
+  DB.save(data);
+  ['book-title','book-author','book-isbn','book-pages'].forEach(id => document.getElementById(id).value = '');
+  renderBookList();
+}
+
+function filterBooks(f) { currentBookFilter = f; renderBookList(); }
+
+function renderBookList() {
+  const list = document.getElementById('book-list');
+  list.innerHTML = '';
+  let books = data.books;
+  if (currentBookFilter !== 'all') books = books.filter(b => b.status === currentBookFilter);
+  if (books.length === 0) {
+    list.innerHTML = '<li class="text-sm" style="padding:0.5rem;">本が登録されていません</li>';
+    return;
+  }
+  books.forEach(book => {
+    const statusClass = { reading: 'status-reading', tsundoku: 'status-tsundoku', done: 'status-done' };
+    const bookSessions = data.sessions.filter(s => s.bookId === book.id);
+    const bookMinutes = bookSessions.reduce((sum, s) => sum + s.minutes, 0);
+    const sessionInfo = bookSessions.length > 0 ? `累計${bookMinutes}分 / ${bookSessions.length}回` : '';
+    const pageProgress = (book.totalPages > 0)
+      ? `<div class="book-progress-wrap"><div class="book-progress-bar" style="width:${Math.min(100,Math.round((book.currentPage||0)/book.totalPages*100))}%"></div></div>
+         <div class="flex" style="gap:0.4rem; margin-top:0.3rem; align-items:center;">
+           <span class="text-sm">p.</span>
+           <input type="number" value="${book.currentPage||0}" min="0" max="${book.totalPages}"
+             style="width:60px;margin:0;padding:0.2rem 0.4rem;font-size:0.8rem;"
+             onchange="updateCurrentPage(${book.id},this.value)">
+           <span class="text-sm">/ ${book.totalPages}</span>
+         </div>` : '';
+    const li = document.createElement('li');
+    li.className = 'book-item';
+    li.style.flexDirection = 'column';
+    li.style.alignItems = 'stretch';
+    li.innerHTML = `
+      <div class="flex-between">
+        <div class="book-info">
+          <div class="book-title">${book.title}</div>
+          <div class="book-meta">${book.author || '著者不明'} ／ ${book.genre}${sessionInfo ? ' ／ '+sessionInfo : ''}</div>
+          ${pageProgress}
+        </div>
+        <div class="flex" style="gap:0.4rem; align-self:flex-start; margin-left:0.5rem;">
+          <select class="status-tag ${statusClass[book.status]}" style="width:auto;margin:0;font-size:0.72rem;padding:0.15rem 0.4rem;" onchange="changeStatus(${book.id},this.value)">
+            <option value="tsundoku" ${book.status==='tsundoku'?'selected':''}>積読</option>
+            <option value="reading" ${book.status==='reading'?'selected':''}>読書中</option>
+            <option value="done" ${book.status==='done'?'selected':''}>読了</option>
+          </select>
+          <button class="btn btn-sm btn-danger" onclick="removeBook(${book.id})">×</button>
+        </div>
+      </div>
+    `;
+    list.appendChild(li);
+  });
+}
+
+function changeStatus(id, status) {
+  const book = data.books.find(b => b.id === id);
+  if (book) { book.status = status; DB.save(data); renderBookList(); }
+}
+
+function removeBook(id) {
+  if (!confirm('この本を削除しますか？')) return;
+  data.books = data.books.filter(b => b.id !== id);
+  DB.save(data);
+  renderBookList();
+}
+
+function updateCurrentPage(id, page) {
+  const book = data.books.find(b => b.id === id);
+  if (book) {
+    book.currentPage = Math.min(parseInt(page)||0, book.totalPages||9999);
+    DB.save(data);
+  }
+}
+
+// ==================== セッション ====================
+const QUOTES = [
+  '知識とは、知らないことを知ることから始まる。 — ソクラテス',
+  '本を読むことは、多くの優れた人々と話すことだ。 — デカルト',
+  '読書は心の栄養である。 — キケロ',
+  '書物は、最も静かな友であり、最も頼りになる師である。',
+  '一冊の本が世界を変えることができる。',
+  '読むことは旅であり、旅することは読むことだ。',
+  '知識への渇望は、人間を人間たらしめる。',
+  '難解な本は、思考の筋肉を鍛えるジムである。',
+];
+// サプライズ名言（30%の確率で表示）
+const SURPRISE_QUOTES = [
+  '科学革命は、人間の宇宙における位置の根本的再考を強いた。 — トーマス・クーン',
+  '私は何も知らないということを知っている。これが私の知恵の全てだ。 — ソクラテス',
+  '疑うことを学んだ者は、真理への扉を開いた者だ。 — ルネ・デカルト',
+  '自然の書物は数学という言語で書かれている。 — ガリレオ・ガリレイ',
+  '哲学とは死への練習である。 — プラトン',
+  '歴史は繰り返さないが、韻を踏む。 — マーク・トウェイン（伝）',
+  '存在するとはいかなることか？——これが形而上学の根本問いである。 — アリストテレス',
+  '科学の本当の価値は答えを出すことではなく、問いを洗練させることにある。',
+  '思想とは、時代を超えて生きる最も強力な武器である。 — ヴォルテール',
+  '一次史料を読め。要約を読むな。知識は圧縮されると歪む。',
+];
+let currentPreNote = '';
+let isTinySession = false;
+let tinyBannerTimeout = null;
+
+const BRIEFINGS = {
+  '科学史': [
+    'この本は「なぜその発見が当時の常識を覆したのか」を問いかけます。科学者の苦悩と確信に注目してみてください。',
+    '科学の進歩は直線的ではなく、偶然と固執の交差点で生まれます。その瞬間を探してみましょう。',
+    '技術の背後にある「問い」が重要です。発明者が何に疑問を持ったのかを意識して読んでみてください。',
+  ],
+  '思想史': [
+    'この思想が「なぜその時代に生まれたのか」を問いながら読んでみてください。時代背景が思想の形を決めます。',
+    '思想家の主張よりも、彼らが問いかけた「問い」の方が重要なことがあります。どんな問いを立てているかに注目を。',
+    '反論は思想の最良の試金石です。この思想に反論するとしたら、どんな立場から反論しますか？',
+  ],
+  '哲学': [
+    'この哲学者が「当然のこと」に疑問を投げかけた点に注目してください。',
+    '概念の定義に立ち止まって考えてみましょう。言葉の意味が問題の本質を決めます。',
+    '哲学は答えよりも問いが重要。どんな問いが新たに生まれましたか？',
+  ],
+  '歴史': [
+    '「誰が書いたか」「誰の立場から書かれているか」を意識してみましょう。',
+    '現在との対比を意識してください。過去の選択がどのように今につながっているでしょうか？',
+    '反事実的思考を試してください。もし別の選択をしていたら、歴史はどう変わったでしょうか？',
+  ],
+  '小説': [
+    '登場人物の行動の動機に注目してみましょう。なぜその選択をしたのでしょうか？',
+    '作者が「見せたいもの」と「見せないもの」の境界線を探してみてください。',
+    '創作のアイデアとして使えそうな設定・人物・状況に印をつけながら読んでみましょう。',
+  ],
+  'その他': [
+    '最初の10ページで著者が何を問いかけているかを掴んでみましょう。',
+    '自分の経験や知識と結びつく点を探しながら読んでみてください。',
+    '流し読みでも構いません。今日は「雰囲気をつかむ」だけでも十分な読書です。',
+  ],
+};
+
+function selectDrink(emoji, name, btn) {
+  currentDrink = emoji;
+  currentDrinkName = name;
+  document.querySelectorAll('#drink-selector .btn').forEach(b => b.classList.remove('active'));
+  btn.style.background = 'var(--accent)';
+  btn.style.color = 'var(--bg)';
+  document.querySelectorAll('#drink-selector .btn').forEach(b => {
+    if (b !== btn) { b.style.background = ''; b.style.color = ''; }
+  });
+}
+
+function initSessionSetup() {
+  document.getElementById('session-setup').style.display = 'block';
+  document.getElementById('session-running').style.display = 'none';
+  document.getElementById('session-result').style.display = 'none';
+  const sel = document.getElementById('session-book-select');
+  sel.innerHTML = '<option value="">-- 本を選んでください --</option>';
+  data.books.filter(b => b.status !== 'done').forEach(b => {
+    const opt = document.createElement('option');
+    opt.value = b.id; opt.textContent = b.title; opt.dataset.genre = b.genre;
+    sel.appendChild(opt);
+  });
+  sel.onchange = function() {
+    const opt = this.selectedOptions[0];
+    const genre = opt?.dataset.genre;
+    const briefDiv = document.getElementById('session-briefing');
+    if (genre && BRIEFINGS[genre]) {
+      const arr = BRIEFINGS[genre];
+      document.getElementById('briefing-text').textContent = arr[Math.floor(Math.random() * arr.length)];
+      briefDiv.style.display = 'block';
+    } else {
+      briefDiv.style.display = 'none';
+    }
+  };
+}
+
+function startSession() {
+  if (timerInterval) clearInterval(timerInterval);
+  isTinySession = false;
+  currentPreNote = document.getElementById('session-pre-note')?.value || '';
+  const bookSel = document.getElementById('session-book-select');
+  const bookId = bookSel.value;
+  sessionStart = Date.now();
+  document.getElementById('session-setup').style.display = 'none';
+  document.getElementById('session-running').style.display = 'block';
+  document.getElementById('session-drink-display').textContent = currentDrink;
+  const bookName = bookId ? bookSel.selectedOptions[0].textContent : '（本未選択）';
+  document.getElementById('session-book-name').textContent = bookName;
+  const target = parseInt(document.getElementById('target-minutes').value);
+  document.getElementById('timer-target').textContent = `目標: ${target}分`;
+  // サプライズ名言（30%の確率）
+  const useSurprise = Math.random() < 0.3;
+  const quotePool = useSurprise ? SURPRISE_QUOTES : QUOTES;
+  const quoteEl = document.getElementById('session-quote');
+  quoteEl.textContent = quotePool[Math.floor(Math.random() * quotePool.length)];
+  quoteEl.style.borderLeft = useSurprise ? '3px solid var(--accent2)' : 'none';
+  quoteEl.style.paddingLeft = useSurprise ? '0.8rem' : '0';
+  timerInterval = setInterval(updateTimer, 1000);
+}
+
+function startTinySession() {
+  if (timerInterval) clearInterval(timerInterval);
+  isTinySession = true;
+  currentPreNote = '';
+  // 直前に使った本・飲み物を自動選択
+  showScreen('session');
+  setTimeout(() => {
+    const sel = document.getElementById('session-book-select');
+    if (data.lastUsedBookId) {
+      for (let i = 0; i < sel.options.length; i++) {
+        if (parseInt(sel.options[i].value) === data.lastUsedBookId) {
+          sel.selectedIndex = i; break;
+        }
+      }
+    }
+    currentDrink = data.lastUsedDrink || '☕';
+    sessionStart = Date.now();
+    document.getElementById('session-setup').style.display = 'none';
+    document.getElementById('session-running').style.display = 'block';
+    document.getElementById('session-drink-display').textContent = currentDrink;
+    const bookName = sel.value && sel.selectedOptions[0].value
+      ? sel.selectedOptions[0].textContent : '（本未選択）';
+    document.getElementById('session-book-name').textContent = bookName;
+    document.getElementById('timer-target').textContent = '📄 1ページモード — マイペースでOK';
+    const quoteEl = document.getElementById('session-quote');
+    quoteEl.textContent = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+    quoteEl.style.borderLeft = 'none';
+    timerInterval = setInterval(updateTimer, 1000);
+    // 1分後にバナー表示
+    tinyBannerTimeout = setTimeout(() => {
+      document.getElementById('tiny-banner').style.display = 'flex';
+    }, 60000);
+  }, 100);
+}
+
+function continueTiny() {
+  document.getElementById('tiny-banner').style.display = 'none';
+  isTinySession = false; // 続けるを選んだら通常モードに
+}
+
+function updateTimer() {
+  const elapsed = Math.floor((Date.now() - sessionStart) / 1000);
+  const m = String(Math.floor(elapsed / 60)).padStart(2, '0');
+  const s = String(elapsed % 60).padStart(2, '0');
+  document.getElementById('timer-display').textContent = `${m}:${s}`;
+}
+
+function endSession() {
+  clearInterval(timerInterval);
+  const elapsed = Math.floor((Date.now() - sessionStart) / 1000);
+  const minutes = Math.max(1, Math.floor(elapsed / 60));
+
+  // 本情報取得
+  const bookSel = document.getElementById('session-book-select');
+  const bookId = bookSel.value ? parseInt(bookSel.value) : null;
+  const book = bookId ? data.books.find(b => b.id === bookId) : null;
+  const genre = book?.genre || 'その他';
+
+  // バナー消去
+  document.getElementById('tiny-banner').style.display = 'none';
+  if (tinyBannerTimeout) clearTimeout(tinyBannerTimeout);
+
+  // セッション記録
+  const session = {
+    date: new Date().toISOString(), minutes, bookId, genre, drink: currentDrinkName,
+    targetMinutes: parseInt(document.getElementById('target-minutes')?.value||'30'),
+    preNote: currentPreNote, isTiny: isTinySession,
+  };
+  data.sessions.push(session);
+  data.totalMinutes += minutes;
+
+  // 1ページモードカウント
+  if (isTinySession) data.tinyCount = (data.tinyCount||0) + 1;
+
+  // XP計算（1分=2XP、最低10XP）
+  const xpGained = Math.max(10, minutes * 2);
+  data.xp += xpGained;
+
+  // ストリーク計算
+  const today = new Date().toDateString();
+  const todayKey = new Date().toISOString().split('T')[0];
+  if (data.lastSessionDate !== today) {
+    const yesterday = new Date(Date.now() - 86400000).toDateString();
+    data.streak = data.lastSessionDate === yesterday ? data.streak + 1 : 1;
+    data.lastSessionDate = today;
+  }
+  // streakHistoryに記録
+  if (!data.streakHistory) data.streakHistory = {};
+  data.streakHistory[todayKey] = 'read';
+
+  // 7の倍数でリカバリートークン付与
+  if (data.streak > 0 && data.streak % 7 === 0) {
+    const prevStreak = data.streak - 1;
+    if (prevStreak % 7 !== 0) data.recoveryTokens = (data.recoveryTokens||0) + 1;
+  }
+
+  // lastUsed更新
+  if (bookId) data.lastUsedBookId = bookId;
+  data.lastUsedDrink = currentDrink;
+
+  // バッジチェック
+  const newBadges = checkBadges();
+  DB.save(data);
+
+  // 結果画面
+  document.getElementById('session-running').style.display = 'none';
+  document.getElementById('session-result').style.display = 'block';
+
+  const m2 = String(Math.floor(elapsed / 60)).padStart(2, '0');
+  const s2 = String(elapsed % 60).padStart(2, '0');
+  document.getElementById('result-time').innerHTML = `<span style="font-size:1.8rem; color:var(--accent2);">${m2}:${s2}</span> 読書しました`;
+
+  // 収穫カード
+  const harvests = {
+    '科学史': ['📡 科学的発見の背景にある思考の連鎖に触れました', '🔬 当時の常識と新発見の衝突を体感しました', '📜 歴史を作った探求者の視点に立ちました'],
+    '思想史': ['💬 思想の誕生した時代的文脈を読み解きました', '🌐 複数の思想の系譜がどう交差するかを追いました', '🧩 現代の問いへの歴史的ルーツを発見しました'],
+    '哲学': ['🔍 「当然」を疑う視点を磨きました', '⚖️ 概念の精密な定義に向き合いました', '💭 新たな問いが生まれました'],
+    '歴史': ['🗺️ 歴史的選択の積み重なりを体感しました', '📖 過去の声に耳を傾けました', '🔗 過去と現在のつながりを発見しました'],
+    '小説': ['🎭 登場人物の動機の複雑さに触れました', '✍️ 創作のヒントになる設定を発見しました', '🌟 物語の構造から学びました'],
+    'その他': ['📗 今日も一歩前進しました', '🌱 知識の種を蒔きました', '🎯 継続が力になっています'],
+  };
+  const harvestArr = harvests[genre] || harvests['その他'];
+  const harvestMsg = harvestArr.map(h => `<div style="margin-bottom:0.5rem;">• ${h}</div>`).join('');
+  const preNoteHtml = currentPreNote
+    ? `<div style="border-left:2px solid var(--accent); padding-left:0.7rem; margin-bottom:0.7rem; color:var(--text2); font-size:0.85rem;">💭 今日の予感: ${currentPreNote}</div>` : '';
+  document.getElementById('result-card').innerHTML = preNoteHtml + harvestMsg;
+
+  document.getElementById('result-xp').innerHTML = `+${xpGained} XP <span style="font-size:1rem; color:var(--text2);">(合計: ${data.xp} XP)</span>`;
+
+  // バッジ表示
+  if (newBadges.length > 0) {
+    document.getElementById('result-badges').style.display = 'block';
+    const cont = document.getElementById('result-badges-content');
+    cont.innerHTML = '';
+    newBadges.forEach(id => {
+      const badge = BADGES.find(b => b.id === id);
+      if (badge) {
+        cont.innerHTML += `<div class="badge-item earned"><span class="icon">${badge.icon}</span><div class="badge-name">${badge.name}</div></div>`;
+      }
+    });
+  }
+
+  // 次回への問い
+  const questions = {
+    '科学史': ['この発見の何が「革命的」だったのでしょうか？当時の常識と比べて考えてみてください。', 'もしあなたがこの発見をした科学者だったら、どんな壁にぶつかると思いますか？', 'この科学的発見は、その後の思想にどんな影響を与えたと思いますか？'],
+    '思想史': ['この思想が生まれた社会的・歴史的背景とは何でしょうか？', 'この思想家の主張に、あなたはどんな反論を考えますか？', 'この思想は現代のどんな問題に応用できるでしょうか？'],
+    '哲学': ['著者が「当然のこと」として前提にしている概念は何ですか？', 'この哲学的立場の最大の弱点はどこだと思いますか？', 'あなた自身はこの問いにどう答えますか？'],
+    '歴史': ['もし違う選択がなされていたら、歴史はどう変わっていたでしょうか？', '歴史の「勝者」の視点と「敗者」の視点で、この出来事はどう変わりますか？', 'この歴史的出来事は現代の問題とどうつながっていますか？'],
+    '小説': ['この物語の主人公の最大の動機は何ですか？', '作者が本当に伝えたいことは何だと思いますか？', 'この物語をゲーム・小説の創作に応用するとしたら、どんなアイデアが生まれますか？'],
+    'その他': ['今日の読書で最も印象に残ったことは何ですか？', 'この本の内容を一言で説明するとしたら？', '次に読む本をこの本から連鎖させるとしたら、どんなテーマの本を探しますか？'],
+  };
+  const qArr = questions[genre] || questions['その他'];
+  document.getElementById('result-question').textContent = qArr[Math.floor(Math.random() * qArr.length)];
+}
+
+function saveMemo() {
+  const memo = document.getElementById('result-memo').value.trim();
+  if (!memo) return;
+  if (data.sessions.length > 0) {
+    data.sessions[data.sessions.length - 1].memo = memo;
+    DB.save(data);
+  }
+  document.getElementById('memo-saved').style.display = 'inline';
+  setTimeout(() => { document.getElementById('memo-saved').style.display = 'none'; }, 2000);
+}
+
+function resetSession() {
+  document.getElementById('session-result').style.display = 'none';
+  document.getElementById('result-memo').value = '';
+  document.getElementById('result-badges').style.display = 'none';
+  isTinySession = false;
+  currentPreNote = '';
+  showScreen('home');
+}
+
+// ==================== 問い・クイズ ====================
+const QUESTIONS_DB = {
+  '科学史': {
+    beginner: [
+      'この本で取り上げられている科学者の主な業績を3つ挙げてみましょう。',
+      'この発見・理論が登場した時代的背景を簡単にまとめてください。',
+      '著者はこの本でどんな「問い」を立てていますか？',
+    ],
+    intermediate: [
+      'この科学的発見は、当時の「常識」（パラダイム）とどのように対立しましたか？',
+      '科学の進歩において、偶然と意図的な探求はどのようなバランスで機能していると著者は述べていますか？',
+      'この発見が受け入れられるまでに、どんな社会的・宗教的障壁がありましたか？',
+    ],
+    advanced: [
+      'トーマス・クーンの「パラダイムシフト」の概念を使って、この本の内容を批判的に検討してください。',
+      '科学史的観点から、この発見の「必然性」と「偶然性」を論じてください。',
+      '現代の科学哲学の視点から、この発見者の方法論に何が欠けていたと言えるでしょうか？',
+    ],
+  },
+  '思想史': {
+    beginner: [
+      'この思想家の中心的な主張を自分の言葉で説明してみましょう。',
+      'この思想はどの時代、どの地域で生まれましたか？当時の状況は？',
+      'この思想が批判していた「前の考え方」は何ですか？',
+    ],
+    intermediate: [
+      'この思想が現代社会に与えた影響を3つ挙げてください。',
+      'この思想に対する当時の批判と、それに対する思想家の反論を整理してください。',
+      'この思想と、あなたが知っている別の思想との共通点・相違点は何ですか？',
+    ],
+    advanced: [
+      'この思想の内部矛盾を指摘してください。思想家自身は気づいていましたか？',
+      'この思想をポストモダン的な視点から批判するとしたら、どんな論点が有効ですか？',
+      'もしこの思想家が現代に生きていたら、現代の何を批判し、何を評価するでしょうか？',
+    ],
+  },
+  '哲学': {
+    beginner: [
+      'この哲学者が解こうとしている問いは何ですか？一文で表してください。',
+      '著者が使っている主要な概念・用語を5つ選び、自分の言葉で定義してみましょう。',
+      'この哲学書の構成を章ごとに簡単にまとめてください。',
+    ],
+    intermediate: [
+      'この哲学的立場の最大の強みと弱みは何ですか？',
+      'この哲学者の論証に飛躍や仮定がある部分を指摘してください。',
+      'この哲学と反対の立場はどんな哲学ですか？両者の論争を想像してみてください。',
+    ],
+    advanced: [
+      'この哲学的概念を使って、現代の倫理的問題（AI、環境、格差など）を分析してください。',
+      '言語分析哲学の立場から、この哲学の中心概念に疑問を呈してください。',
+      'この哲学と東洋哲学の類似概念を比較してください。',
+    ],
+  },
+  '歴史': {
+    beginner: [
+      'この歴史書が扱っている時代・地域・出来事を簡単にまとめてください。',
+      '著者はどんな史料・証拠を根拠にしていますか？',
+      'この時代の主な登場人物・勢力を3つ挙げて説明してください。',
+    ],
+    intermediate: [
+      'もし違う選択がなされていたら、歴史はどう変わっていたでしょうか？反事実的に考えてみましょう。',
+      '「勝者の視点」と「敗者の視点」ではこの出来事はどう変わりますか？',
+      'この歴史的出来事は、現代の問題とどのようにつながっていますか？',
+    ],
+    advanced: [
+      '著者の史観（歴史解釈の立場）を分析し、その偏りや限界を指摘してください。',
+      'この史書の一次史料と二次史料の扱い方について批判的に検討してください。',
+      '別の歴史家の解釈と比較して、この著者の独自性と問題点を論じてください。',
+    ],
+  },
+  '小説': {
+    beginner: [
+      '主人公の目標と、それを阻む障害を整理してください。',
+      '物語の舞台設定（時代・場所・社会）を説明してください。',
+      '最も印象に残った場面やセリフはどれですか？その理由は？',
+    ],
+    intermediate: [
+      '登場人物の行動の動機を深く分析してください。なぜその選択をしたのでしょうか？',
+      '作者が「明示していること」と「暗示していること」の違いを探してみましょう。',
+      'この物語のテーマを一文で表すとしたら？作者が本当に伝えたいことは何ですか？',
+    ],
+    advanced: [
+      'この作品の語り手の信頼性を検討してください。語り手はどこまで信用できますか？',
+      'この小説の設定・世界観・キャラクター造形を自分の創作（ゲーム・小説）に応用するとしたら？',
+      'この作品をある文学理論（例：フロイト的分析、ポストコロニアル批評等）の視点で読み解いてください。',
+    ],
+  },
+  'その他': {
+    beginner: [
+      'この本で最も印象に残ったことを3つ挙げてください。',
+      '著者の主張を一段落で要約してみましょう。',
+      'この本を誰に勧めますか？その理由は？',
+    ],
+    intermediate: [
+      'この本に対して「反論」を考えてみましょう。',
+      'この本の内容を、あなたが知っている別の分野の知識と結びつけてみましょう。',
+      '著者が暗黙の前提にしていることは何だと思いますか？',
+    ],
+    advanced: [
+      'この本の主張を検証するには、どんなデータや事例が必要ですか？',
+      'この本の議論の最も脆弱な点を指摘し、より強い論拠を考えてください。',
+      'この本を創作（ゲーム・小説）に応用するとしたら、どんな設定・世界観・キャラクターが生まれますか？',
+    ],
+  },
+};
+
+function initQuizScreen() {
+  const sel = document.getElementById('quiz-book-select');
+  sel.innerHTML = '<option value="">-- 本棚から選ぶ --</option>';
+  data.books.forEach(b => {
+    const opt = document.createElement('option');
+    opt.value = b.id; opt.textContent = b.title; opt.dataset.genre = b.genre;
+    sel.appendChild(opt);
+  });
+  document.getElementById('quiz-output').style.display = 'none';
+}
+
+function fillQuizTitle() {
+  const sel = document.getElementById('quiz-book-select');
+  const opt = sel.selectedOptions[0];
+  if (opt?.value) {
+    document.getElementById('quiz-title').value = opt.textContent;
+    const genre = opt.dataset.genre;
+    if (genre) document.getElementById('quiz-genre').value = genre;
+  }
+}
+
+function generateQuestions() {
+  const title = document.getElementById('quiz-title').value.trim() || '（タイトル未入力）';
+  const genre = document.getElementById('quiz-genre').value;
+  const level = document.getElementById('quiz-level').value;
+  const levelNames = { beginner: '初級', intermediate: '中級', advanced: '上級' };
+
+  const qdb = QUESTIONS_DB[genre] || QUESTIONS_DB['その他'];
+  const qs = qdb[level] || qdb['beginner'];
+  const shuffled = [...qs].sort(() => Math.random() - 0.5).slice(0, 3);
+
+  document.getElementById('quiz-output-title').textContent = `📖 ${title} ／ ${levelNames[level]}の問い`;
+  const list = document.getElementById('quiz-questions-list');
+  list.innerHTML = shuffled.map((q, i) => `
+    <div class="question-card">
+      <strong>Q${i+1}.</strong> ${q}
+    </div>
+  `).join('');
+  document.getElementById('quiz-output').style.display = 'block';
+  document.getElementById('quiz-answer-section').style.display = 'block';
+  document.getElementById('quiz-xp-result').style.display = 'none';
+  document.getElementById('shuffle-btn').style.display = 'inline-block';
+}
+
+function shuffleQuestions() {
+  const genre = document.getElementById('quiz-genre').value;
+  const level = document.getElementById('quiz-level').value;
+  const qdb = QUESTIONS_DB[genre] || QUESTIONS_DB['その他'];
+  const qs = qdb[level] || qdb['beginner'];
+  const shuffled = [...qs].sort(() => Math.random() - 0.5).slice(0, 3);
+  const list = document.getElementById('quiz-questions-list');
+  list.innerHTML = shuffled.map((q, i) => `
+    <div class="question-card"><strong>Q${i+1}.</strong> ${q}</div>
+  `).join('');
+}
+
+function answerQuiz(type) {
+  const xp = { great: 30, ok: 15, hard: 5 }[type];
+  const msg = { great: '💡 素晴らしい考察です！', ok: '🤔 着実に深まっています！', hard: '😓 難しい問いほど価値があります！' }[type];
+  data.xp += xp;
+  data.quizCount = (data.quizCount || 0) + 1;
+  checkBadges();
+  DB.save(data);
+  document.getElementById('quiz-answer-section').style.display = 'none';
+  document.getElementById('quiz-xp-result').style.display = 'block';
+  document.getElementById('quiz-xp-display').textContent = `${msg} +${xp} XP`;
+}
+
+// ==================== 実績 ====================
+function updateAchievements() {
+  const lvl = getLevel(data.xp);
+  const next = getNextLevel(data.xp);
+  const prog = getLevelProgress(data.xp);
+  document.getElementById('ach-level-name').textContent = lvl.name;
+  document.getElementById('ach-xp-text').textContent = data.xp + ' XP';
+  document.getElementById('ach-xp-bar').style.width = prog + '%';
+  document.getElementById('ach-next-level').textContent = next ? `${next.name}（${next.xp} XP）` : '最高レベル達成！';
+
+  const grid = document.getElementById('badge-grid');
+  grid.innerHTML = '';
+  BADGES.forEach(badge => {
+    const earned = data.earnedBadges.includes(badge.id);
+    let progressHtml = '';
+    if (!earned && badge.progressFn) {
+      const { current, max } = badge.progressFn(data);
+      const pct = Math.min(100, Math.round(current / max * 100));
+      progressHtml = `
+        <div class="xp-bar-wrap" style="height:4px; margin-top:0.4rem;">
+          <div class="xp-bar" style="width:${pct}%"></div>
+        </div>
+        <div class="text-sm" style="font-size:0.65rem;">${current} / ${max}</div>`;
+    }
+    grid.innerHTML += `
+      <div class="badge-item ${earned ? 'earned' : ''}">
+        <span class="icon">${earned ? badge.icon : '🔒'}</span>
+        <div class="badge-name">${badge.name}</div>
+        <div class="text-sm" style="margin-top:0.2rem; font-size:0.7rem;">${badge.desc}</div>
+        ${progressHtml}
+      </div>
+    `;
+  });
+
+  // ジャンル分布
+  const genreCounts = {};
+  data.sessions.forEach(s => { genreCounts[s.genre] = (genreCounts[s.genre] || 0) + 1; });
+  const dist = document.getElementById('genre-distribution');
+  if (Object.keys(genreCounts).length === 0) {
+    dist.innerHTML = '<p class="text-sm">セッションを記録するとジャンル分布が表示されます</p>';
+  } else {
+    const total = data.sessions.length;
+    dist.innerHTML = Object.entries(genreCounts).map(([g, c]) => `
+      <div style="margin-bottom:0.5rem;">
+        <div class="flex-between text-sm"><span>${g}</span><span>${c}回</span></div>
+        <div class="xp-bar-wrap"><div class="xp-bar" style="width:${Math.round(c/total*100)}%"></div></div>
+      </div>
+    `).join('');
+  }
+}
+
+// ==================== 初期化 ====================
+updateHome();
+
+// ==================== PWA設定 ====================
+// インラインでマニフェストを生成（外部ファイル不要）
+const manifest = {
+  name: '読書中毒計画',
+  short_name: '読書中毒',
+  description: '読書を習慣化するゲーミフィケーションツール',
+  start_url: '.',
+  display: 'standalone',
+  background_color: '#1a1208',
+  theme_color: '#1a1208',
+  orientation: 'portrait',
+  icons: [
+    { src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%231a1208'/><text y='72' x='50' text-anchor='middle' font-size='65'>📚</text></svg>", sizes: '192x192', type: 'image/svg+xml' },
+    { src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%231a1208'/><text y='72' x='50' text-anchor='middle' font-size='65'>📚</text></svg>", sizes: '512x512', type: 'image/svg+xml' },
+  ]
+};
+const blob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
+document.getElementById('pwa-manifest').href = URL.createObjectURL(blob);
+
+// Service Worker（オフライン対応）
+if ('serviceWorker' in navigator) {
+  const swCode = `
+    const CACHE = 'dokusho-v1';
+    self.addEventListener('install', e => {
+      e.waitUntil(caches.open(CACHE).then(c => c.addAll(['.'])));
+      self.skipWaiting();
+    });
+    self.addEventListener('activate', e => {
+      e.waitUntil(clients.claim());
+    });
+    self.addEventListener('fetch', e => {
+      e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+    });
+  `;
+  const swBlob = new Blob([swCode], {type: 'application/javascript'});
+  const swURL = URL.createObjectURL(swBlob);
+  navigator.serviceWorker.register(swURL).catch(() => {});
+}
+</script>
+</body>
+</html>
