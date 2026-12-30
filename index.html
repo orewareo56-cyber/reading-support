@@ -390,6 +390,17 @@ select option { background: var(--bg2); }
     <button class="btn" onclick="addBook()">追加する</button>
   </div>
 
+  <div class="card">
+    <details id="bulk-book-panel">
+      <summary style="cursor:pointer;color:var(--accent);font-weight:bold;">📚 論文・本を一括登録</summary>
+      <p class="text-sm" style="margin:0.7rem 0;">1行につき1件。タイトル｜著者｜ジャンル｜総ページ数（任意）の形式で貼り付けてください。読書中として登録し、登録済みの本・読書履歴は変更しません。</p>
+      <label for="bulk-book-input">資料リスト</label>
+      <textarea id="bulk-book-input" rows="6" placeholder="論文名｜著者名｜科学史｜20"></textarea>
+      <button class="btn" type="button" onclick="importBulkBooks()">読書中に一括登録</button>
+      <p id="bulk-book-result" class="text-sm" style="margin-top:0.5rem;" role="status" aria-live="polite"></p>
+    </details>
+  </div>
+
   <div id="filter-bar" class="flex mb0" style="margin-bottom:0.8rem; flex-wrap:wrap; gap:0.4rem;">
     <button class="btn btn-sm btn-outline" onclick="filterBooks('all')">すべて</button>
     <button class="btn btn-sm btn-outline" onclick="filterBooks('reading')">読書中</button>
@@ -827,6 +838,67 @@ function addBook() {
   DB.save(data);
   ['book-title','book-author','book-isbn','book-pages'].forEach(id => document.getElementById(id).value = '');
   renderBookList();
+}
+
+function normalizedBookTitle(title) {
+  return String(title || '').normalize('NFKC').toLowerCase().replace(/[\p{P}\p{Z}\p{S}]/gu, '');
+}
+function parseBulkBooks(raw) {
+  const genres = ['科学史', '思想史', '哲学', '歴史', '小説', 'その他'];
+  if (typeof raw !== 'string' || raw.length > 80000) throw new Error('入力が長すぎます。');
+  const lines = raw.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  if (!lines.length) throw new Error('資料リストを貼り付けてください。');
+  if (lines.length > 300) throw new Error('一度に300件まで登録できます。');
+  return lines.map((line, i) => {
+    const p = line.split(line.includes('｜') ? '｜' : '\t').map(v => v.trim());
+    const [title, author = '', genre = '科学史', pageCount = ''] = p;
+    if (!title || !normalizedBookTitle(title) || p.length > 4 || /[<>\u0000-\u001f]/.test(title + author) || title.length > 500 || author.length > 250)
+      throw new Error((i+1)+'行目のタイトル・著者を確認してください。');
+    if (genre && !genres.includes(genre)) throw new Error((i+1)+'行目のジャンルを確認してください。');
+    const pages = pageCount === '' ? 0 : Number(pageCount);
+    if (!Number.isSafeInteger(pages) || pages < 0 || pages > 100000) throw new Error((i+1)+'行目のページ数を確認してください。');
+    return {title,author,genre:genre || '科学史',totalPages:pages};
+  });
+}
+function prepareBulkBooks(current, rows, now = Date.now()) {
+  const known = new Set(current.books.map(b=>normalizedBookTitle(b.title)));
+  let nextId = Math.max(now, 1 + current.books.reduce((max,b)=>Math.max(max,Number(b.id)||0),0));
+  const added = [];
+  let skipped = 0;
+  for (const row of rows) {
+    const key = normalizedBookTitle(row.title);
+    if (known.has(key)) { skipped++; continue; }
+    known.add(key);
+    added.push({id:nextId++,title:row.title,author:row.author,genre:row.genre,status:'reading',isbn:'',totalPages:row.totalPages,currentPage:0,addedAt:new Date(now).toISOString()});
+  }
+  return {next:{...current,books:[...added,...current.books]},added:added.length,skipped};
+}
+function importBulkBooks() {
+  const input = document.getElementById('bulk-book-input');
+  const result = document.getElementById('bulk-book-result');
+  try {
+    const rows = parseBulkBooks(input.value);
+    // Read existing device-local library again before saving; do not overwrite history or status.
+    const prepared = prepareBulkBooks(Object.assign({}, _defaults, DB.load()), rows);
+    if (prepared.added) DB.save(prepared.next);
+    data = prepared.next;
+    currentBookFilter = 'reading';
+    renderBookList();
+    result.textContent = prepared.added+'件を読書中に登録しました'+(prepared.skipped?'（重複 '+prepared.skipped+'件は変更せずスキップ）':'')+'。';
+    input.value = '';
+    if (location.hash.startsWith('#import-books=')) history.replaceState(null,'',location.pathname+location.search);
+  } catch (e) { result.textContent = e.message || '保存できませんでした。既存データは変更していません。'; }
+}
+function openBulkImportLink() {
+  if (!location.hash.startsWith('#import-books=')) return;
+  try {
+    const raw = decodeURIComponent(location.hash.slice('#import-books='.length));
+    parseBulkBooks(raw);
+    showScreen('bookshelf');
+    document.getElementById('bulk-book-panel').open = true;
+    document.getElementById('bulk-book-input').value = raw;
+    document.getElementById('bulk-book-result').textContent = '資料を確認して「読書中に一括登録」を押してください。';
+  } catch (e) { console.warn('Invalid bulk book import link'); }
 }
 
 function filterBooks(f) { currentBookFilter = f; renderBookList(); }
@@ -1422,6 +1494,8 @@ function updateAchievements() {
 
 // ==================== 初期化 ====================
 updateHome();
+openBulkImportLink();
+window.addEventListener("hashchange", openBulkImportLink);
 
 // ==================== PWA設定 ====================
 // インラインでマニフェストを生成（外部ファイル不要）
